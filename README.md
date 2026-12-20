@@ -67,16 +67,15 @@ Re-run the same install command above. It downloads the newest release, verifies
 On every platform, after installing with the scripts above:
 
 ```sh
-whatsapprust --uninstall
+whatsapp --uninstall
 ```
 
-(The installers also put a short `whatsapp` command on your PATH,
-and `whatsapp --uninstall` does exactly the same thing.)
+(The installers put `whatsapp` on your PATH on Linux, macOS, and Windows. Running `whatsappRust --uninstall` on Linux—or the installed binary path on macOS/Windows—does the same thing.)
 
 This removes the application, launchers, desktop entries, icons and shortcuts, and **preserves your chats, account sessions and settings**. To also delete whatsappRust's own application data (this cannot be undone), confirm explicitly:
 
 ```sh
-whatsapprust --uninstall --purge
+whatsapp --uninstall --purge
 ```
 
 ### Verifying downloads manually
