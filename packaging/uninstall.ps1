@@ -60,11 +60,16 @@ $product = Get-ItemProperty $uninstallRoots -ErrorAction SilentlyContinue |
   Select-Object -First 1
 if ($product) {
   Write-Host "Uninstalling whatsappRust MSI $($product.PSChildName) ..."
-  $proc = Start-Process msiexec.exe -ArgumentList "/x $($product.PSChildName) /passive /norestart" -Wait -PassThru
+  $msiLog = Join-Path $env:TEMP 'whatsappRust-uninstall.log'
+  $proc = Start-Process msiexec.exe -ArgumentList "/x $($product.PSChildName) /passive /norestart /l*v `"$msiLog`"" -Wait -PassThru
   if ($proc.ExitCode -notin 0, 3010, 1641) {
-    Write-Error "MSI uninstall failed with exit code $($proc.ExitCode)"
+    if (Test-Path $msiLog) {
+      Get-Content $msiLog | Select-String -Pattern 'Error|Return value 3|RefuseWhileRunning|WHATSAPPRUNNING' | Select-Object -Last 20 | ForEach-Object { Write-Host $_.Line }
+    }
+    Write-Error "MSI uninstall failed with exit code $($proc.ExitCode) (log: $msiLog)"
     exit $proc.ExitCode
   }
+  Remove-Item $msiLog -Force -ErrorAction SilentlyContinue
 } else {
   Write-Host "No registered whatsappRust MSI found; removing command shim files only."
 }

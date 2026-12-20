@@ -129,8 +129,12 @@ jobs:
           $env:Path = [Environment]::GetEnvironmentVariable('Path', 'User') + ';' + [Environment]::GetEnvironmentVariable('Path', 'Machine')
           $v = & whatsapp --version
           if ($v -notmatch '^whatsappRust [0-9]+\.[0-9]+\.[0-9]+') { throw "unexpected version output: $v" }
-          & (Join-Path $dir 'whatsappRust.exe') --uninstall
-          if ($LASTEXITCODE -ne 0) { throw "direct exe uninstall exited $LASTEXITCODE" }
+          # Use the whatsapp.cmd shim so the published v0.22.4 release binary
+          # (which predates the detached uninstall spawn in 580cf1e) is not
+          # held open while msiexec checks RefuseWhileRunning. Switch back to
+          # whatsappRust.exe --uninstall after a release includes 580cf1e.
+          cmd /c "whatsapp --uninstall"
+          if ($LASTEXITCODE -ne 0) { throw "shim uninstall exited $LASTEXITCODE" }
           # The exe exits at once and its detached uninstaller waits
           # for that exit before the MSI removes the files, so poll
           # for the exe to disappear instead of checking instantly.
