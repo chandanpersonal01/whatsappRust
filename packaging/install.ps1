@@ -57,7 +57,7 @@ function Point-Add($P, $Q) {
   $t = Mod-Q ($script:D * $x1 * $x2 * $y1 * $y2)
   $x3 = Mod-Q (($x1 * $y2 + $x2 * $y1) * (Inv-Q (1 + $t)))
   $y3 = Mod-Q (($y1 * $y2 + $x1 * $x2) * (Inv-Q (1 - $t)))
-  return ,@($x3, $y3)
+  return @($x3, $y3)
 }
 function ScalarMult($P, [System.Numerics.BigInteger]$e) {
   $result = @([System.Numerics.BigInteger]::Zero, [System.Numerics.BigInteger]::One)
@@ -86,7 +86,7 @@ function Decode-Point([byte[]]$bytes) {
   # On-curve check: -x^2 + y^2 = 1 + d x^2 y^2 (mod q)
   $lhs = Mod-Q ((0 - $x * $x) + $y * $y - 1 - $script:D * $x * $x * $y * $y)
   if ($lhs -ne 0) { throw "Ed25519 point decode failed (not on curve)" }
-  return ,@($x, $y)
+  return @($x, $y)
 }
 function Test-Ed25519([byte[]]$Sig, [byte[]]$Msg, [byte[]]$Pub) {
   if ($Sig.Length -ne 64 -or $Pub.Length -ne 32) { return $false }
