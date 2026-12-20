@@ -67,7 +67,12 @@ jobs:
       # upstream's (zapfast-*), so that download 404s in PR runs
       # (verified in run 50354100500). Pass an explicit version only
       # for a real fork release, after release binaries exist.
-      version: ${{ inputs.version }}
+      # Pull requests instead build packages from the latest
+      # published release below, so the installation and AppImage
+      # legs exercise this branch's packaging config and test
+      # script on every packaging change instead of only at
+      # release time. Bump this literal at each new release.
+      version: ${{ inputs.version || (github.event_name == 'pull_request' && 'v0.22.3' || '') }}
       publish: ${{ inputs.publish == true && inputs.version != '' }}
     secrets: inherit
 
