@@ -81,7 +81,11 @@ jobs:
     runs-on: ${{ matrix.os }}
     # A cold Windows build passed both suites in 59 minutes, then timed out
     # saving mbx's cache. Leave enough time for that cache to reach later runs.
-    timeout-minutes: ${{ matrix.os == 'windows-latest' && 90 || 60 }}
+    # macOS gets the same headroom: its test job exceeded the old
+    # 60-minute cap while queued behind capacity delays in run
+    # 50565656715 (annotation: exceeded maximum execution time),
+    # after passing both suites in 40-48 minutes in dispatch runs.
+    timeout-minutes: ${{ (matrix.os == 'windows-latest' || matrix.os == 'macos-latest') && 90 || 60 }}
     strategy:
       fail-fast: false
       matrix:
