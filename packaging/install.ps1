@@ -101,7 +101,7 @@ function Test-Ed25519([byte[]]$Sig, [byte[]]$Msg, [byte[]]$Pub) {
   [Array]::Copy($Msg, 0, $hashInput, 32 + $Pub.Length, $Msg.Length)
   $h = ConvertTo-BigInt ($sha.ComputeHash($hashInput)) % $script:L
   $By = Mod-Q (4 * (Inv-Q 5))
-  $B = ,@((XRecover $By), $By)
+  $B = @((XRecover $By), $By)
   $left = ScalarMult $B $S
   $right = Point-Add $R (ScalarMult $A $h)
   return ($left[0] -eq $right[0]) -and ($left[1] -eq $right[1])
