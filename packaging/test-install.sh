@@ -44,10 +44,10 @@ docker run --rm \
     fi
     whatsappRust --version
     /checks/check-runtime-libs
-    test -s /usr/share/applications/whatsappRust.desktop
+    test -s /usr/share/applications/io.github.chandan0000001.whatsappRust.desktop
     test -s /usr/share/icons/hicolor/scalable/apps/whatsappRust.svg
-    grep -qx "Icon=whatsappRust" /usr/share/applications/whatsappRust.desktop
-    grep -qx "StartupWMClass=whatsappRust" /usr/share/applications/whatsappRust.desktop
+    grep -qx "Icon=whatsappRust" /usr/share/applications/io.github.chandan0000001.whatsappRust.desktop
+    grep -qx "StartupWMClass=whatsappRust" /usr/share/applications/io.github.chandan0000001.whatsappRust.desktop
     test -s /usr/share/whatsappRust/omarchy/whatsappRust.json.tpl
     test -x /usr/share/whatsappRust/omarchy/whatsappRust-theme
     case "$INSTALLER" in
@@ -56,7 +56,7 @@ docker run --rm \
       *) dnf remove -y whatsappRust ;;
     esac
     test ! -e /usr/bin/whatsappRust
-    test ! -e /usr/share/applications/whatsappRust.desktop
+    test ! -e /usr/share/applications/io.github.chandan0000001.whatsappRust.desktop
     test ! -e /usr/share/icons/hicolor/scalable/apps/whatsappRust.svg
     test ! -e /usr/share/whatsappRust/omarchy/whatsappRust.json.tpl
     test ! -e /usr/share/whatsappRust/omarchy/whatsappRust-theme
