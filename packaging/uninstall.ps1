@@ -13,6 +13,7 @@
 param(
   [switch]$Purge,
   [switch]$Yes,
+  [int]$WaitForProcessId = 0,
   [Parameter(ValueFromRemainingArguments = $true)]
   [string[]]$Remaining
 )
@@ -39,6 +40,15 @@ if ($Purge -and -not $Yes) {
 
 $installDir = $PSScriptRoot
 if (-not $installDir) { $installDir = Join-Path $env:LOCALAPPDATA 'Programs\whatsappRust' }
+
+# When the app binary itself started us (whatsappRust.exe --uninstall),
+# it passed its own pid and exited at once: wait for it to be gone
+# before touching the MSI, because Windows locks a running exe and
+# the removal would fail with 1603. The launcher shim does not pass
+# a pid and needs no wait.
+if ($WaitForProcessId -gt 0) {
+  Wait-Process -Id $WaitForProcessId -ErrorAction SilentlyContinue
+}
 
 # Uninstall the MSI by its registered product code.
 $uninstallRoots = @(

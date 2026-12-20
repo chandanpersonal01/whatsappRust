@@ -119,15 +119,27 @@ fn run_windows(purge: bool, yes: bool) -> i32 {
             command
                 .args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-File"])
                 .arg(candidate)
-                .arg("--uninstall");
+                .arg("--uninstall")
+                // The script must wait for this process to exit before
+                // the MSI removes our files: Windows locks a running
+                // exe, and an MSI uninstall attempted while we are
+                // still alive to run the script fails with 1603.
+                // Spawned detached (below) so we can exit at once.
+                .args(["-WaitForProcessId", &std::process::id().to_string()]);
             if purge {
                 command.arg("-Purge");
             }
             if yes {
                 command.arg("-Yes");
             }
-            return match command.status() {
-                Ok(status) => status.code().unwrap_or(1),
+            return match command.spawn() {
+                Ok(_) => {
+                    println!(
+                        "Uninstalling whatsappRust; this process exits now so the \
+                             installer can remove its files."
+                    );
+                    0
+                }
                 Err(error) => {
                     eprintln!(
                         "whatsappRust uninstall: cannot run {}: {error}",

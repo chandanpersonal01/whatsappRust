@@ -131,6 +131,13 @@ jobs:
           if ($v -notmatch '^whatsappRust [0-9]+\.[0-9]+\.[0-9]+') { throw "unexpected version output: $v" }
           & (Join-Path $dir 'whatsappRust.exe') --uninstall
           if ($LASTEXITCODE -ne 0) { throw "direct exe uninstall exited $LASTEXITCODE" }
+          # The exe exits at once and its detached uninstaller waits
+          # for that exit before the MSI removes the files, so poll
+          # for the exe to disappear instead of checking instantly.
+          for ($i = 0; $i -lt 60; $i++) {
+            if (-not (Test-Path (Join-Path $dir 'whatsappRust.exe'))) { break }
+            Start-Sleep -Seconds 1
+          }
           if (Test-Path (Join-Path $dir 'whatsappRust.exe')) { throw 'exe still present after uninstall' }
           # The shim deletes itself via a delayed helper so CMD does
           # not lose its batch file mid-run; poll briefly for it.
