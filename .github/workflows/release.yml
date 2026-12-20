@@ -385,7 +385,14 @@ jobs:
         run: |
           cd dist
           rm -f SHA256SUMS checksums.txt
-          find . -maxdepth 1 -type f ! -name checksums.txt ! -name SHA256SUMS ! -name checksums.txt.tmp -print0 | sort -z | xargs -0 sha256sum > checksums.txt.tmp
+          # Bare filenames only: the packaging tooling that later
+          # downloads this release looks checksums up by exact asset
+          # name, and ./-prefixed entries do not match (run
+          # 50516045294 failed with missing release checksum).
+          for f in *.tar.gz *.zip *.msi *.dmg *.flatpak; do
+            [ -e "$f" ] || continue
+            sha256sum "$f"
+          done | sort -k2 > checksums.txt.tmp
           mv checksums.txt.tmp checksums.txt
           cp checksums.txt SHA256SUMS
           cat checksums.txt
