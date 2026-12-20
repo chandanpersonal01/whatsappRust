@@ -360,17 +360,20 @@ jobs:
   publish:
     name: GitHub release
     # Dry runs stop at uploaded Actions artifacts: no release and
-    # no external publishing. There is deliberately no signing
-    # step here (Phase 27K): the in-app updater is disabled by
-    # policy until a fork-owned, reviewed mechanism exists, so no
-    # private signing key is required to publish, and nothing is
-    # signed or claimed as signed by this job. Integrity comes
-    # from the checksum manifest generated below, the per-package
-    # attestations in the build jobs, and the optional platform
-    # code signing in those jobs when credentials are configured.
+    # no external publishing. Update-manifest signing (Phase 27K
+    # follow-up): when the fork signing key secret is configured,
+    # the manifest is generated, Ed25519-signed and verified
+    # against the committed public key before publishing; when it
+    # is absent, an unsigned checksum manifest is generated and
+    # the step says so loudly. Publishing never requires the key,
+    # and an unsigned manifest is never claimed as signed. The
+    # in-app updater remains disabled until a fork-owned,
+    # reviewed mechanism ships.
     if: github.event_name != 'workflow_dispatch'
     needs: [build, macos, flatpak]
     runs-on: ubuntu-latest
+    env:
+      ZAPFAST_UPDATE_SIGNING_KEY: ${{ secrets.ZAPFAST_UPDATE_SIGNING_KEY }}
     permissions:
       contents: write
     steps:
@@ -381,10 +384,19 @@ jobs:
         with:
           path: dist
           merge-multiple: true
-      - name: Generate release checksums
+      - name: Remove per-job checksum copies
+        run: rm -f dist/SHA256SUMS
+      - name: Sign update manifest
+        if: env.ZAPFAST_UPDATE_SIGNING_KEY != ''
+        uses: crmne/native-packages/.github/actions/sign-release@76cc4b13f7d7cb02bfe69d520b90623bfe9c1f51 # v0.16.1
+        with:
+          directory: dist
+          public-key: assets/update-public-key.hex
+          key-env: ZAPFAST_UPDATE_SIGNING_KEY
+      - name: Generate release checksums (unsigned fallback)
+        if: env.ZAPFAST_UPDATE_SIGNING_KEY == ''
         run: |
           cd dist
-          rm -f SHA256SUMS checksums.txt
           # Bare filenames only: the packaging tooling that later
           # downloads this release looks checksums up by exact asset
           # name, and ./-prefixed entries do not match (run
@@ -394,8 +406,11 @@ jobs:
             sha256sum "$f"
           done | sort -k2 > checksums.txt.tmp
           mv checksums.txt.tmp checksums.txt
-          cp checksums.txt SHA256SUMS
-          cat checksums.txt
+          echo "::warning::No update signing key configured; publishing unsigned checksums.txt without signature."
+      - name: Copy checksums manifest
+        run: |
+          cp dist/checksums.txt dist/SHA256SUMS
+          cat dist/checksums.txt
       # Publish the reviewed notes committed before the tag, never a
       # generated summary. A stable tag without them stops here; a
       # prerelease without them gets a short placeholder.
