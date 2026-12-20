@@ -61,8 +61,19 @@ if ($product) {
 
 # Command shim and PATH entry (the MSI removes its own files and
 # shortcuts; the shim and this script are installer-added files).
+# The shim is a batch file CMD is still executing when this script
+# runs, so deleting it now makes CMD lose its place and report
+# "The system cannot find the path specified". Schedule its
+# deletion (and this script's) a few seconds out, after the shim
+# has exited, instead of removing them inline.
 $shim = Join-Path $installDir 'whatsapp.cmd'
-if (Test-Path $shim) { Remove-Item $shim -Force }
+$selfPath = $PSCommandPath
+if (Test-Path $shim) {
+  $deleteCmd = "timeout /t 3 /nobreak >nul & del /f `"$shim`""
+  if ($selfPath) { $deleteCmd += " & del /f `"$selfPath`"" }
+  $deleteCmd += " & rmdir `"$installDir`" 2>nul"
+  Start-Process cmd.exe -ArgumentList "/c $deleteCmd" -WindowStyle Hidden
+}
 $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
 if ($userPath) {
   $entries = $userPath -split ';' | Where-Object { $_ -and $_ -ne $installDir }
@@ -82,12 +93,8 @@ if ($Purge) {
   }
 }
 
-# This script itself, then the install directory if now empty.
-$self = $PSCommandPath
-if ($self -and (Test-Path $self)) { Remove-Item $self -Force }
-if ((Test-Path $installDir) -and -not (Get-ChildItem $installDir -Force)) {
-  Remove-Item $installDir -Force
-}
+# This script and the install directory are removed by the
+# delayed deleter scheduled above, after the shim has exited.
 
 Write-Host "whatsappRust application files removed."
 if ($Purge) {
