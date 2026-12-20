@@ -33,7 +33,8 @@ docker run --rm \
     if [ "$FORMAT" = deb ]; then
       apt-get update
       DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends "$1"
-      dpkg-query -W whatsappRust
+      # Debian package names are lowercase; the RPM name keeps case.
+      dpkg-query -W whatsapprust
     elif [ "$INSTALLER" = zypper ]; then
       # Release packages are not signed with a key zypper knows.
       zypper --non-interactive install --no-recommends --allow-unsigned-rpm "$1"
@@ -51,7 +52,7 @@ docker run --rm \
     test -s /usr/share/whatsappRust/omarchy/whatsappRust.json.tpl
     test -x /usr/share/whatsappRust/omarchy/whatsappRust-theme
     case "$INSTALLER" in
-      apt) apt-get remove -y whatsappRust ;;
+      apt) apt-get remove -y whatsapprust ;;
       zypper) zypper --non-interactive remove whatsappRust ;;
       *) dnf remove -y whatsappRust ;;
     esac
