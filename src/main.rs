@@ -23,6 +23,17 @@ struct Cli {
     /// and whatsappRust keeps running in the background. For login autostart.
     #[arg(long)]
     start_hidden: bool,
+    /// Uninstall whatsappRust and exit, preserving application data
+    /// unless --purge is given.
+    #[arg(long)]
+    uninstall: bool,
+    /// With --uninstall, also delete whatsappRust application data
+    /// after confirmation.
+    #[arg(long, requires = "uninstall")]
+    purge: bool,
+    /// Confirm --purge without prompting (for scripts).
+    #[arg(long, requires = "uninstall")]
+    yes: bool,
 
     /// Start with offline sample chats.
     #[cfg(feature = "demo")]
@@ -220,6 +231,11 @@ fn run() -> eframe::Result<()> {
     // `--update-receipt` and `--update-error` off the command line.
     let launch = fastframe_update::intercept(&whatsapprust::updates::CONFIG);
     let cli = Cli::parse_from(&launch.arguments);
+    // Uninstall requests never start the app or talk to a running
+    // copy: they run the platform uninstaller and exit here.
+    if cli.uninstall {
+        std::process::exit(whatsapprust::uninstall::run(cli.purge, cli.yes));
+    }
     let discovered = paths::AppDirs::discover();
     let use_legacy_port = !paths::is_isolated_profile();
     // A control command only talks to the running copy: whatever the answer,
