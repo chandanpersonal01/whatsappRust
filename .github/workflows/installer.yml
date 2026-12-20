@@ -41,6 +41,12 @@ jobs:
         run: |
           sh -n packaging/install.sh packaging/uninstall.sh
           HOME="$RUNNER_TEMP/home" sh packaging/install.sh
+      - name: Install runtime libraries for the version check
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgl1 libegl1 libxkbcommon0 libxkbcommon-x11-0 libwayland-client0 libwayland-cursor0 libwayland-egl1 libx11-6 libx11-xcb1 libxcursor1 libxi6 libxrandr2
+          sudo apt-get install -y libpipewire-0.3-0t64 || sudo apt-get install -y libpipewire-0.3-0
+          sudo apt-get install -y libasound2t64 || sudo apt-get install -y libasound2
       - name: Launcher and desktop entry work, data survives uninstall
         run: |
           export HOME="$RUNNER_TEMP/home"

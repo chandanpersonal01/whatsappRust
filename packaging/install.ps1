@@ -31,7 +31,7 @@ function Invoke-Download([string]$Url, [string]$Out) {
 # --- Ed25519 verification (RFC 8032, pure .NET BigInteger) ---
 Add-Type -AssemblyName System.Numerics
 $script:Q = [System.Numerics.BigInteger]::Pow(2, 255) - 19
-$script:L = [System.Numerics.BigInteger]::Pow(2, 252) + 27742317777372353535851937790883648493
+$script:L = [System.Numerics.BigInteger]::Pow(2, 252) + [System.Numerics.BigInteger]::Parse('27742317777372353535851937790883648493')
 function Mod-Q([System.Numerics.BigInteger]$x) {
   $r = $x % $script:Q
   if ($r -lt 0) { $r += $script:Q }
@@ -42,7 +42,8 @@ function Inv-Q([System.Numerics.BigInteger]$x) {
 }
 $script:D = Mod-Q ((-121665 * (Inv-Q 121666)))
 function XRecover([System.Numerics.BigInteger]$y) {
-  $xx = Mod-Q (($y * $y - 1) * (Inv-Q (($script:D * $y * $y + 1)))))
+  $y2 = $y * $y
+  $xx = Mod-Q (($y2 - 1) * (Inv-Q ($script:D * $y2 + 1)))
   $x = [System.Numerics.BigInteger]::ModPow($xx, ($script:Q + 3) / 8, $script:Q)
   if ((Mod-Q ($x * $x - $xx)) -ne 0) {
     $I = [System.Numerics.BigInteger]::ModPow(2, ($script:Q - 1) / 4, $script:Q)
