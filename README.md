@@ -15,6 +15,83 @@ whatsappRust keeps ZapFast's core Rust/egui architecture while adding isolated a
 - **Voice and video calling improvements**: Mid-call voice-to-video and video-to-voice switching (`Accept`/`Decline`/timeout handling), plus restored active-call banner return navigation.
 - **Memory and idle bounds**: Bidirectional bounded conversation history windows, lower transient audio/image decode spikes, and reduced idle background repainting.
 
+## Installation
+
+The installers below always fetch the **latest published stable release** from [GitHub Releases](https://github.com/chandanpersonal01/whatsappRust/releases/latest), verify the download against the release's signed checksum manifest, and install per-user (no administrator/root rights needed). Existing chat archives, sessions and settings are never touched by installing or by default uninstalling.
+
+### Linux and macOS (one command)
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/chandanpersonal01/whatsappRust/integration/stable/packaging/install.sh | sh
+```
+
+This detects your CPU architecture automatically (x86_64 or ARM64; the macOS download is the universal build for Intel and Apple Silicon), verifies the artifact checksum and the manifest Ed25519 signature, installs to `~/.local/bin` on Linux (with desktop entry and icon) or `~/Applications` on macOS, and puts a `whatsapp` command on your PATH. If `~/.local/bin` is not on your PATH, the installer prints the exact `export PATH=...` line to add.
+
+### Windows (PowerShell)
+
+```powershell
+curl.exe -fL "https://raw.githubusercontent.com/chandanpersonal01/whatsappRust/integration/stable/packaging/install.ps1" -o "$env:TEMP\whatsapp-install.ps1"
+powershell -ExecutionPolicy Bypass -File "$env:TEMP\whatsapp-install.ps1"
+```
+
+From CMD, download the same file and run it the same way:
+
+```bat
+curl.exe -fL "https://raw.githubusercontent.com/chandanpersonal01/whatsappRust/integration/stable/packaging/install.ps1" -o "%TEMP%\whatsapp-install.ps1"
+powershell -ExecutionPolicy Bypass -File "%TEMP%\whatsapp-install.ps1"
+```
+
+The installer detects x86_64 or ARM64, verifies the MSI against the signed manifest, installs it per-user, and adds a `whatsapp.cmd` shim to your user PATH. Open a new terminal after installing so the PATH update applies.
+
+### Manual downloads
+
+Prefer files over scripts? Download from the [latest release](https://github.com/chandanpersonal01/whatsappRust/releases/latest):
+
+| Platform | File |
+|---|---|
+| Linux x86_64 | `whatsappRust-v<version>-x86_64-unknown-linux-gnu.tar.gz` |
+| Linux ARM64 | `whatsappRust-v<version>-aarch64-unknown-linux-gnu.tar.gz` |
+| Windows x64 | `whatsappRust-v<version>-x86_64-pc-windows-msvc.msi` (or the portable `.zip`) |
+| Windows ARM64 | `whatsappRust-v<version>-aarch64-pc-windows-msvc.msi` (or the portable `.zip`) |
+| macOS (Intel and Apple Silicon) | `whatsappRust-v<version>-macos-universal.dmg` |
+| Flatpak (Linux x86_64) | `whatsappRust-v<version>-x86_64.flatpak` |
+
+For Flatpak, download the bundle first, then run `flatpak install --user ./whatsappRust-v<version>-x86_64.flatpak`. There are no fork DEB, RPM, AUR or Homebrew packages yet; do not use upstream ZapFast's repositories for whatsappRust.
+
+### Updating
+
+Re-run the same install command above. It downloads the newest release, verifies it, and upgrades in place, preserving all of your data. In-app automatic updates are currently disabled by policy, so this is the supported update path.
+
+### Uninstalling
+
+On every platform, after installing with the scripts above:
+
+```sh
+whatsapp --uninstall
+```
+
+This removes the application, launchers, desktop entries, icons and shortcuts, and **preserves your chats, account sessions and settings**. To also delete whatsappRust's own application data (this cannot be undone), confirm explicitly:
+
+```sh
+whatsapp --uninstall --purge
+```
+
+### Verifying downloads manually
+
+Every release attaches `checksums.txt` (and its copy `SHA256SUMS`) plus `checksums.txt.sig`, an Ed25519 signature by the fork update key whose public half is committed at [`assets/update-public-key.hex`](assets/update-public-key.hex). The installers verify both automatically. Manually, after downloading an asset and `checksums.txt` into the same folder:
+
+```sh
+sha256sum -c checksums.txt
+```
+
+### Troubleshooting
+
+- **`whatsapp: command not found`:** your shell has not picked up the new PATH yet. Open a new terminal, or add `export PATH="$HOME/.local/bin:$PATH"` (Linux/macOS) as the installer prints.
+- **macOS says the app is damaged or cannot be opened:** builds are currently unsigned and not notarized. Right-click `whatsappRust.app` in Finder and choose **Open** once to confirm. This warning will disappear if and when signing credentials are configured.
+- **Windows SmartScreen warning:** builds are currently unsigned. Choose **More info → Run anyway** only for downloads from the official release page above whose checksum verified.
+- **Checksum or signature verification fails:** do not install that download. Re-download from the release page and compare again; a mismatch means the file changed in transit or from its published form.
+- **Flatpak already installed:** the Linux installer leaves Flatpak installations alone. Uninstall the Flatpak copy with `flatpak uninstall io.github.chandan0000001.whatsappRust` (add `--delete-data` only if you also want its data gone).
+
 ## Current status and known limitations
 
 ### Verified working features (maintainer tested)

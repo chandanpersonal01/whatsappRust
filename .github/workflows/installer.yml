@@ -1,0 +1,139 @@
+name: Installer
+
+# End-to-end tests for the user-facing installers in packaging/:
+# install from the latest published release, launch the `whatsapp`
+# command, uninstall (data preserved), reinstall, and purge (data
+# removed). Runs on hosted runners; no release is created and
+# nothing is published by these jobs.
+on:
+  push:
+    branches: [integration/stable]
+    paths:
+      - packaging/install.sh
+      - packaging/uninstall.sh
+      - packaging/install.ps1
+      - packaging/uninstall.ps1
+      - .github/workflows/installer.yml
+  pull_request:
+    paths:
+      - packaging/install.sh
+      - packaging/uninstall.sh
+      - packaging/install.ps1
+      - packaging/uninstall.ps1
+      - .github/workflows/installer.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: installer-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    name: Linux install lifecycle
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install (per-user, signed download)
+        run: |
+          sh -n packaging/install.sh packaging/uninstall.sh
+          HOME="$RUNNER_TEMP/home" sh packaging/install.sh
+      - name: Launcher and desktop entry work, data survives uninstall
+        run: |
+          export HOME="$RUNNER_TEMP/home"
+          export PATH="$HOME/.local/bin:$PATH"
+          whatsapp --version | grep -E '^whatsappRust [0-9]+\.[0-9]+\.[0-9]+'
+          test -x "$HOME/.local/bin/whatsappRust"
+          test -f "$HOME/.local/share/applications/io.github.chandan0000001.whatsappRust.desktop"
+          test -f "$HOME/.local/share/icons/hicolor/scalable/apps/whatsappRust.svg"
+          desktop-file-validate "$HOME/.local/share/applications/io.github.chandan0000001.whatsappRust.desktop"
+          mkdir -p "$HOME/.config/whatsappRust" "$HOME/.local/state/whatsapprust"
+          echo keep-config > "$HOME/.config/whatsappRust/settings.json"
+          echo keep-state > "$HOME/.local/state/whatsapprust/marker"
+          whatsapp --uninstall
+          test ! -e "$HOME/.local/bin/whatsappRust"
+          test ! -e "$HOME/.local/bin/whatsapp"
+          test ! -e "$HOME/.local/share/applications/io.github.chandan0000001.whatsappRust.desktop"
+          test -f "$HOME/.config/whatsappRust/settings.json"
+          test -f "$HOME/.local/state/whatsapprust/marker"
+      - name: Reinstall, then purge removes data
+        run: |
+          export HOME="$RUNNER_TEMP/home"
+          export PATH="$HOME/.local/bin:$PATH"
+          sh packaging/install.sh >/dev/null
+          printf 'no\n' | whatsapp --uninstall --purge && exit 1 || true
+          test -f "$HOME/.config/whatsappRust/settings.json"
+          whatsapp --uninstall --purge --yes
+          test ! -e "$HOME/.local/bin/whatsappRust"
+          test ! -e "$HOME/.config/whatsappRust"
+          test ! -e "$HOME/.local/state/whatsapprust"
+
+  macos:
+    name: macOS install lifecycle
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install (per-user, signed download)
+        run: |
+          sh -n packaging/install.sh packaging/uninstall.sh
+          HOME="$RUNNER_TEMP/home" sh packaging/install.sh
+      - name: Bundle and launcher work, data survives uninstall
+        run: |
+          export HOME="$RUNNER_TEMP/home"
+          export PATH="$HOME/.local/bin:$PATH"
+          test -x "$HOME/Applications/whatsappRust.app/Contents/MacOS/whatsappRust"
+          whatsapp --version | grep -E '^whatsappRust [0-9]+\.[0-9]+\.[0-9]+'
+          mkdir -p "$HOME/Library/Application Support/io.github.chandan0000001.whatsappRust"
+          echo keep-data > "$HOME/Library/Application Support/io.github.chandan0000001.whatsappRust/marker"
+          whatsapp --uninstall
+          test ! -e "$HOME/Applications/whatsappRust.app"
+          test ! -e "$HOME/.local/bin/whatsapp"
+          test -f "$HOME/Library/Application Support/io.github.chandan0000001.whatsappRust/marker"
+      - name: Reinstall, then purge removes data
+        run: |
+          export HOME="$RUNNER_TEMP/home"
+          export PATH="$HOME/.local/bin:$PATH"
+          sh packaging/install.sh >/dev/null
+          whatsapp --uninstall --purge --yes
+          test ! -e "$HOME/Applications/whatsappRust.app"
+          test ! -e "$HOME/Library/Application Support/io.github.chandan0000001.whatsappRust"
+
+  windows:
+    name: Windows install lifecycle
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install (per-user MSI, signed download)
+        shell: pwsh
+        run: ./packaging/install.ps1
+      - name: Shim works from CMD and PowerShell, data survives uninstall
+        shell: pwsh
+        run: |
+          $dir = Join-Path $env:LOCALAPPDATA 'Programs\whatsappRust'
+          if (-not (Test-Path (Join-Path $dir 'whatsappRust.exe'))) { throw 'exe missing' }
+          if (-not (Test-Path (Join-Path $dir 'whatsapp.cmd'))) { throw 'shim missing' }
+          $markerDir = Join-Path $env:APPDATA 'io.github.chandan0000001\whatsappRust\config'
+          New-Item -ItemType Directory -Force $markerDir | Out-Null
+          Set-Content -Path (Join-Path $markerDir 'marker.txt') -Value 'keep-data'
+          $env:Path = [Environment]::GetEnvironmentVariable('Path', 'User') + ';' + [Environment]::GetEnvironmentVariable('Path', 'Machine')
+          $v = & whatsapp --version
+          if ($v -notmatch '^whatsappRust [0-9]+\.[0-9]+\.[0-9]+') { throw "unexpected version output: $v" }
+          cmd /c "whatsapp --uninstall"
+          if (Test-Path (Join-Path $dir 'whatsappRust.exe')) { throw 'exe still present after uninstall' }
+          if (Test-Path (Join-Path $dir 'whatsapp.cmd')) { throw 'shim still present after uninstall' }
+          if (-not (Test-Path (Join-Path $markerDir 'marker.txt'))) { throw 'user data was not preserved' }
+      - name: Reinstall, then purge removes data
+        shell: pwsh
+        run: |
+          ./packaging/install.ps1
+          $dir = Join-Path $env:LOCALAPPDATA 'Programs\whatsappRust'
+          $env:Path = [Environment]::GetEnvironmentVariable('Path', 'User') + ';' + [Environment]::GetEnvironmentVariable('Path', 'Machine')
+          cmd /c "whatsapp --uninstall --purge --yes"
+          if (Test-Path (Join-Path $dir 'whatsappRust.exe')) { throw 'exe still present after purge' }
+          $markerDir = Join-Path $env:APPDATA 'io.github.chandan0000001\whatsappRust\config'
+          if (Test-Path (Join-Path $markerDir 'marker.txt')) { throw 'user data was not purged' }
