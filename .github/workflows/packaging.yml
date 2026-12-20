@@ -72,7 +72,7 @@ jobs:
       # legs exercise this branch's packaging config and test
       # script on every packaging change instead of only at
       # release time. Bump this literal at each new release.
-      version: ${{ inputs.version || (github.event_name == 'pull_request' && 'v0.22.3' || '') }}
+      version: ${{ inputs.version || ((github.event_name == 'pull_request' || github.event_name == 'push') && 'v0.22.3' || '') }}
       publish: ${{ inputs.publish == true && inputs.version != '' }}
     secrets: inherit
 
