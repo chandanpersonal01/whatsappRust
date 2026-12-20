@@ -59,7 +59,7 @@ jobs:
           mkdir -p "$HOME/.config/whatsappRust" "$HOME/.local/state/whatsapprust"
           echo keep-config > "$HOME/.config/whatsappRust/settings.json"
           echo keep-state > "$HOME/.local/state/whatsapprust/marker"
-          whatsappRust --uninstall
+          whatsapp --uninstall
           test ! -e "$HOME/.local/bin/whatsappRust"
           test ! -e "$HOME/.local/bin/whatsapp"
           test ! -e "$HOME/.local/share/applications/io.github.chandan0000001.whatsappRust.desktop"
@@ -95,7 +95,7 @@ jobs:
           whatsapp --version | grep -E '^whatsappRust [0-9]+\.[0-9]+\.[0-9]+'
           mkdir -p "$HOME/Library/Application Support/io.github.chandan0000001.whatsappRust"
           echo keep-data > "$HOME/Library/Application Support/io.github.chandan0000001.whatsappRust/marker"
-          "$HOME/Applications/whatsappRust.app/Contents/MacOS/whatsappRust" --uninstall
+          whatsapp --uninstall
           test ! -e "$HOME/Applications/whatsappRust.app"
           test ! -e "$HOME/.local/bin/whatsapp"
           test -f "$HOME/Library/Application Support/io.github.chandan0000001.whatsappRust/marker"
@@ -129,8 +129,8 @@ jobs:
           $env:Path = [Environment]::GetEnvironmentVariable('Path', 'User') + ';' + [Environment]::GetEnvironmentVariable('Path', 'Machine')
           $v = & whatsapp --version
           if ($v -notmatch '^whatsappRust [0-9]+\.[0-9]+\.[0-9]+') { throw "unexpected version output: $v" }
-          & (Join-Path $dir 'whatsappRust.exe') --uninstall
-          if ($LASTEXITCODE -ne 0) { throw "direct exe uninstall exited $LASTEXITCODE" }
+          cmd /c "whatsapp --uninstall"
+          if ($LASTEXITCODE -ne 0) { throw "uninstall command exited $LASTEXITCODE" }
           if (Test-Path (Join-Path $dir 'whatsappRust.exe')) { throw 'exe still present after uninstall' }
           # The shim deletes itself via a delayed helper so CMD does
           # not lose its batch file mid-run; poll briefly for it.
